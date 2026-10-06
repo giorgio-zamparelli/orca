@@ -41,6 +41,7 @@ import { startMobileUiLanguage } from '../src/i18n/ui-language-preference'
 import { subscribeMobileUiLanguage } from '../src/i18n/mobile-i18n'
 import { startDeviceStore } from '../src/device-store/device-store'
 import { startJsStallWatch } from '../src/diagnostics/js-stall-watch'
+import { WatchWorkspaceSync } from '../src/watch/WatchWorkspaceSync'
 
 export { NativeScreenRecovery as ErrorBoundary } from '../src/components/feedback/NativeScreenRecovery'
 
@@ -208,6 +209,7 @@ export default function RootLayout() {
   return (
     <RpcClientProvider>
       <OrcaQueryProvider>
+        <WatchWorkspaceSync />
         <NotificationViewingTracker />
         <View style={styles.root} onLayout={onNavigatorLayout}>
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />

@@ -11,6 +11,7 @@ src/i18n/locales-compressed/
 dist/
 /android/
 /ios/
+/build/
 *.jks
 *.p8
 *.p12

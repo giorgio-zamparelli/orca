@@ -121,6 +121,7 @@
       "./plugins/ios-pod-deployment-target-floor.js",
       "./plugins/ios-scene-lifecycle.js",
       "./plugins/ios-bundle-phase-quoted-script-path.js",
+      "./plugins/with-orca-watch.js",
       [
         "expo-splash-screen",
         {

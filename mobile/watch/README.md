@@ -84,23 +84,47 @@ Keep its paired iPhone connected and unlocked while setting up development.
 See [Apple's device pairing guide](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub)
 and [Developer Mode instructions](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
 
-Xcode 27 needs the iPhone deployment target applied to older CocoaPods resource
-bundles too. This command builds the iPhone app with its embedded watch app,
-preserving Orca's existing iOS 15.1 minimum:
+This command builds the iPhone app with its embedded watch app, unsigned, for
+build validation (`plugins/ios-pod-deployment-target-floor.js` already raises
+older pods to the app's iOS minimum, which Xcode 27 requires):
 
 ```sh
 xcodebuild -workspace ios/Orca.xcworkspace -scheme Orca \
   -configuration Release -destination 'generic/platform=iOS' \
-  -derivedDataPath build/physical IPHONEOS_DEPLOYMENT_TARGET=15.1 \
-  CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath build/physical CODE_SIGNING_ALLOWED=NO build
 ```
 
-This produces unsigned apps for build validation. For installation, use a paired
-device destination, configure signing for both targets and enable code signing.
-The pinned Expo Router patch guards its `UIAction.subtitle` assignment on iOS 16
-and later, so Xcode 27 can compile it while retaining iOS 15.1 support. Avoid
-`xcodebuild -quiet` with Xcode 27: during validation it reported failed Swift
-commands with exit code 0, while the same build without `-quiet` succeeded.
+Avoid `xcodebuild -quiet` with Xcode 27: during validation it reported failed
+Swift commands with exit code 0, while the same build without `-quiet` succeeded.
+
+### A development build on your own iPhone
+
+Stably's bundle ID belongs to Stably's Apple team. To install a build signed by
+your own team beside the App Store app, give it an ID and name of your own at
+prebuild; the watch app takes `<ID>.watch` and the same name:
+
+```sh
+export ORCA_IOS_BUNDLE_ID=com.example.orca.dev ORCA_IOS_DISPLAY_NAME="Orca Dev" \
+  ORCA_IOS_TEAM_ID=<your team ID>
+pnpm exec expo prebuild --platform ios --no-install
+pod install --project-directory=ios
+xcodebuild -workspace ios/Orca.xcworkspace -scheme Orca -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath build/device \
+  -allowProvisioningUpdates build
+xcrun devicectl device install app --device <UDID> \
+  build/device/Build/Products/Release-iphoneos/Orca.app
+```
+
+The Release configuration embeds the JavaScript bundle, so the app runs without
+Metro. `-allowProvisioningUpdates` lets Xcode register both app IDs and create
+development profiles through the Apple account signed in to Xcode; on a machine
+without one, add `-authenticationKeyPath`, `-authenticationKeyID` and
+`-authenticationKeyIssuerID` for an App Store Connect API key of that team. The
+profiles cover only devices registered in the team, so register a new iPhone
+and Apple Watch there first, and turn on Developer Mode on both. A phone
+restored from a backup shows development apps it cannot download as **Unable to
+Install** until they are installed again from the Mac. Pushes stay tied to
+Stably's bundle ID and do not reach such a build.
 
 To build the watch without CocoaPods or signing:
 

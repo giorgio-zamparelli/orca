@@ -50,3 +50,7 @@ Every change must consider these areas:
 ## Git / GitHub
 
 If changing code around `git`, `gh`, source-control, or review behavior read [`docs/agents-md-refs/git-workflow.md`](./docs/agents-md-refs/git-workflow.md).
+
+## Worktree Preparation
+
+A repository served by an external warm pool turns off prepared checkouts with `orca.worktreeCreatePreparation=false`. Keep both checks when changing worktree creation ([details](./docs/agents-md-refs/external-worktree-pools.md)).

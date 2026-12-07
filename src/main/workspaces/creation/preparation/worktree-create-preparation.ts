@@ -24,6 +24,7 @@ import type {
 import {
   _resetPreparationPoolForTests,
   hasPendingPreparations,
+  listPreparations,
   startPreparation,
   type PreparationEntry
 } from './worktree-create-preparation-pool'
@@ -41,6 +42,7 @@ import {
   PreparedWorktreeFinalizationPendingError,
   finalizePreparedWorktree
 } from '../../../git/worktrees/creation/worktree-create-preparation'
+import { isWorktreePreparationEnabled } from '../../../git/worktrees/creation/worktree-preparation-policy'
 import {
   getLocalProjectWorktreeGitOptions,
   getWorktreeMirrorDistro
@@ -116,6 +118,9 @@ async function prepareWorktreeCreateInBackground(
     return
   }
   const options = getLocalProjectWorktreeGitOptions(store, repo)
+  if (!(await isWorktreePreparationEnabled(repo.path, options))) {
+    return
+  }
   // Resolve WSL homes asynchronously with createLocalWorktree's mirror distro and root key.
   const workspaceRoot = await computeWorkspaceRootAsync(
     repo.path,
@@ -146,9 +151,16 @@ async function claimPreparedWorktree(
   options: AddWorktreeOptions
 ): Promise<ClaimedPreparation> {
   // Separate claim probes and drift checks from the plain-add duration on misses.
-  const reserved = await timePhase(args, 'prepared_checkout_claim', () =>
-    reservePreparation(args, options)
-  )
+  const reserved = await timePhase(args, 'prepared_checkout_claim', async () => {
+    // Nothing armed needs no policy read; a checkout armed before an opt-out is left to its TTL.
+    if (
+      listPreparations().length > 0 &&
+      !(await isWorktreePreparationEnabled(args.repoPath, options))
+    ) {
+      return { status: 'miss' as const, reason: 'disabled' as const }
+    }
+    return reservePreparation(args, options)
+  })
   if (reserved.status === 'miss') {
     return reserved
   }

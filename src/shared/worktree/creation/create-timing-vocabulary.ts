@@ -24,6 +24,8 @@ export type WorktreeCreatePhase = (typeof WORKTREE_CREATE_PHASES)[number]
 /** Closed telemetry reasons; never derive these from branch names, refs or paths. */
 export const PREPARED_CHECKOUT_MISS_REASONS = [
   'none_armed',
+  /** The repository set `orca.worktreeCreatePreparation=false` for an external warm pool. */
+  'disabled',
   /** Other repos have preparations; distinguish an unwarmed/evicted repo from an empty pool to expose multi-project cap thrashing. */
   'repo_mismatch',
   'base_mismatch',

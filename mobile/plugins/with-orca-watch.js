@@ -104,6 +104,17 @@ function watchScheme(uuid, projectName) {
 `
 }
 
+function escapeXml(value) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+// The watch app shows the iPhone app's name, so a renamed development build stays distinguishable.
+function renderWatchInfoPlist(template, { companionBundleIdentifier, displayName }) {
+  return template
+    .replace('__COMPANION_BUNDLE_IDENTIFIER__', companionBundleIdentifier)
+    .replace('__DISPLAY_NAME__', escapeXml(displayName ?? 'Orca'))
+}
+
 function withOrcaWatch(config) {
   return withXcodeProject(config, (mod) => {
     const bundleIdentifier = mod.ios?.bundleIdentifier
@@ -129,9 +140,13 @@ function withOrcaWatch(config) {
       path.join(mod.modRequest.projectRoot, 'assets', 'icon.png'),
       path.join(destination, 'Assets.xcassets', 'AppIcon.appiconset', 'icon.png')
     )
-    const plist = fs
-      .readFileSync(path.join(source, `${WATCH_TARGET}-Info.plist`), 'utf8')
-      .replace('__COMPANION_BUNDLE_IDENTIFIER__', bundleIdentifier)
+    const plist = renderWatchInfoPlist(
+      fs.readFileSync(path.join(source, `${WATCH_TARGET}-Info.plist`), 'utf8'),
+      {
+        companionBundleIdentifier: bundleIdentifier,
+        displayName: mod.ios?.infoPlist?.CFBundleDisplayName
+      }
+    )
     fs.writeFileSync(path.join(destination, `${WATCH_TARGET}-Info.plist`), plist)
     const projectName = mod.modRequest.projectName
     const schemes = path.join(
@@ -148,3 +163,4 @@ function withOrcaWatch(config) {
 
 module.exports = withOrcaWatch
 module.exports.addOrcaWatchTarget = addOrcaWatchTarget
+module.exports.renderWatchInfoPlist = renderWatchInfoPlist

@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url)
 const expoRequire = createRequire(require.resolve('expo/package.json'))
 const pluginsRequire = createRequire(expoRequire.resolve('@expo/config-plugins/package.json'))
 const xcode = pluginsRequire('xcode')
-const { addOrcaWatchTarget } = require('../plugins/with-orca-watch.js')
+const { addOrcaWatchTarget, renderWatchInfoPlist } = require('../plugins/with-orca-watch.js')
 const directories: string[] = []
 
 function baseProject() {
@@ -182,5 +182,28 @@ describe('watch target generation', () => {
         (file: { comment: string }) => file.comment === 'WorkspaceStatusView.swift in Sources'
       )
     ).toHaveLength(1)
+  })
+})
+
+describe('watch Info.plist', () => {
+  const template = readFileSync(new URL('../watch/OrcaWatch-Info.plist', import.meta.url), 'utf8')
+
+  it('names the watch app after the iPhone app and pairs it with that bundle ID', () => {
+    const plist = renderWatchInfoPlist(template, {
+      companionBundleIdentifier: 'dev.example.orca',
+      displayName: 'Orca & Dev'
+    })
+    expect(plist).toContain('<key>CFBundleDisplayName</key><string>Orca &amp; Dev</string>')
+    expect(plist).toContain(
+      '<key>WKCompanionAppBundleIdentifier</key><string>dev.example.orca</string>'
+    )
+  })
+
+  it('keeps the Orca name when the iPhone app sets none', () => {
+    const plist = renderWatchInfoPlist(template, {
+      companionBundleIdentifier: 'com.stably.orca.mobile'
+    })
+    expect(plist).toContain('<key>CFBundleDisplayName</key><string>Orca</string>')
+    expect(plist).not.toContain('__')
   })
 })

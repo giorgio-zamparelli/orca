@@ -22,6 +22,7 @@ import {
   type CodexAppServerSpawn
 } from './codex-app-server-process-tree-kill'
 import { createProviderRecordReader } from '../../provider-process/provider-record-reader'
+import { initializeCodexAppServerSession } from './codex-app-server-handshake'
 import { oversizedLineError } from './codex-app-server-frame-size-error'
 import { withHiddenProbeCwdRecovery } from '../../lib/hidden-probe-cwd'
 
@@ -291,11 +292,7 @@ async function runCodexAppServerSessionOnce<T>(
 
   try {
     const session = async (): Promise<T> => {
-      await requestRpc('initialize', {
-        clientInfo: { name: 'orca_desktop', title: 'Orca', version: '0.0.0' },
-        ...(invocation.experimentalApi ? { capabilities: { experimentalApi: true } } : {})
-      })
-      notify('initialized')
+      await initializeCodexAppServerSession({ request: requestRpc, notify }, invocation)
       return body({ request: requestRpc, notify, signal: lifetime.signal })
     }
     // Killing the child cannot settle a callback awaiting unrelated work; race the whole callback.

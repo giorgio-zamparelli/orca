@@ -4,7 +4,10 @@ import {
   providerLaunchFailed,
   providerSpawnAbsent
 } from '../../../provider-process/provider-executable-missing'
-import { initializeCodexAppServerConnection } from '../codex-app-server-handshake'
+import {
+  CODEX_APP_SERVER_INITIALIZE_TIMEOUT_MS,
+  initializeCodexAppServerConnection
+} from '../codex-app-server-handshake'
 import { isCodexRelayReplay } from '../codex-app-server-relay'
 import {
   providerRelayQuitting,
@@ -19,8 +22,6 @@ import {
   tagCodexSharedServerJoinError
 } from './codex-shared-server-problem-facts'
 import { readProcessStartTimeMs } from '../../../runtime/agent-session/ownership/agent-session-process-identity-probe'
-
-const INITIALIZE_TIMEOUT_MS = 30_000
 
 /** A server the terminal daemon runs: its relay's key, and when kept, its relay. */
 export type CodexSharedServerRelayed = { chatKey: string; attach?: KeptProviderRelay }
@@ -129,7 +130,7 @@ export async function startCodexSharedServer(
     server.keep.serverStartTimeMs = (await readProcessStartTimeMs(connection.pid)) ?? undefined
   }
   try {
-    await initializeCodexAppServerConnection(connection, INITIALIZE_TIMEOUT_MS)
+    await initializeCodexAppServerConnection(connection, CODEX_APP_SERVER_INITIALIZE_TIMEOUT_MS)
     initialized = true
   } catch (error) {
     // A server that never initialized serves nobody; the next chat gets a fresh one.
